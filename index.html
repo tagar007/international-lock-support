@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>International Lock Support</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1524;color:white;font-family:Arial,sans-serif}
+main{max-width:850px;margin:auto;padding:18px}
+header{text-align:center;padding:24px 0}
+h1{color:#e5c27e;letter-spacing:3px;margin:8px 0}
+h2{font-size:21px}
+small,p{line-height:1.6}
+.panel{background:#142338;border:1px solid #2c4056;border-radius:16px;padding:16px;margin-bottom:16px}
+select,input,button{font:inherit;border-radius:10px;padding:13px;border:1px solid #39506b}
+select,input{width:100%;background:#0b1524;color:white}
+button{background:#233951;color:white;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button{min-height:90px}
+.symbol{display:block;font-size:26px;margin-bottom:8px}
+.gold{background:#e5c27e;color:#142338;font-weight:bold}
+#chat{height:300px;overflow:auto;padding:6px}
+.message{background:#233951;padding:12px;border-radius:12px;margin:9px 0;line-height:1.5;overflow-wrap:anywhere}
+.user{background:#40526b;margin-left:35px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row input{min-width:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{text-align:center;color:#a9bacb;font-size:12px}
+#photoPreview{max-width:100%;max-height:180px;border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>SÁ CASTRO</h1>
+<p>INTERNATIONAL LOCK SUPPORT</p>
+<small>DEMO · PROTÓTIPO NÃO OFICIAL</small>
+</header>
+
+<div class="panel">
+🌐 Language / Idioma
+<select id="lang" onchange="changeLanguage()">
+<option value="pt">🇵🇹 Português</option>
+<option value="en">🇬🇧 English</option>
+<option value="es">🇪🇸 Español</option>
+<option value="fr">🇫🇷 Français</option>
+<option value="de">🇩🇪 Deutsch</option>
+</select>
+<h2 id="welcome"></h2>
+<p id="intro"></p>
+<label id="modelLabel"></label>
+<select id="model" onchange="resetChat()">
+<option>IGNOS 90.3160</option>
+<option>IGNOS 90.8300</option>
+</select>
+</div>
+
+<div class="panel">
+<div class="grid" id="menu"></div>
+</div>
+
+<div class="panel">
+<h2 id="assistant"></h2>
+<div id="chat" role="log" aria-live="polite"></div>
+<form class="row" onsubmit="sendMessage();return false">
+<input id="question" required>
+<button class="gold" id="send"></button>
+</form>
+<div class="tools">
+<button onclick="speak()">🔊 <span id="voice"></span></button>
+<button onclick="document.getElementById('photo').click()">📷 <span id="photoLabel"></span></button>
+<button onclick="resetChat()">↻</button>
+</div>
+<input type="file" id="photo" accept="image/*" hidden onchange="showPhoto(this)">
+<img id="photoPreview" hidden alt="">
+<p id="notice"></p>
+</div>
+
+<footer>
+SÁ CASTRO · International Support Demo<br>
+2026
+</footer>
+</main>
+
+<script>
+const data={
+pt:{
+welcome:"Assistência técnica 24H",
+intro:"Selecione a fechadura e o tipo de ajuda.",
+model:"Modelo da fechadura",
+assistant:"Assistente técnico",
+hello:"Olá! Como posso ajudar com a sua fechadura?",
+menu:["Montagem","Programação","Diagnóstico","Aplicação móvel","Manutenção","Contactar técnico"],
+answers:[
+"Confirme o modelo e as dimensões da porta. Consulte o manual antes de fazer furos. Mantenha a porta aberta durante os testes.",
+"Confirme que tem autorização de administrador e que as pilhas estão carregadas. Siga o manual oficial de programação.",
+"A fechadura não responde? Verifique as pilhas e possíveis obstáculos visíveis. Não force o mecanismo.",
+"Confirme a aplicação indicada no manual e verifique se o Bluetooth está ativo.",
+"Verifique as pilhas e a fixação das peças. Utilize um pano macio para limpar o exterior.",
+"Contacte o fornecedor para assistência especializada. O envio automático de pedidos ainda não está disponível."
+],
+placeholder:"Escreva a sua pergunta...",
+send:"Enviar",voice:"Ouvir",photo:"Fotografia",
+notice:"Demonstração independente. Respostas predefinidas, sem IA real. Consulte sempre o manual oficial.",
+fallback:"Selecione uma categoria no menu. Nesta demonstração ainda não consigo interpretar perguntas livres.",
+photoMsg:"Fotografia selecionada. A análise automática de imagens ainda não está disponível.",
+locale:"pt-PT"
+},
+en:{
+welcome:"24H Technical Support",
+intro:"Select your lock and the type of assistance.",
+model:"Lock model",
+assistant:"Technical assistant",
+hello:"Hello! How can I help you with your lock?",
+menu:["Installation","Programming","Troubleshooting","Mobile app","Maintenance","Contact technician"],
+answers:[
+"Confirm the model and door dimensions. Read the manual before drilling. Keep the door open during testing.",
+"Confirm administrator authorization and battery condition. Follow the official programming manual.",
+"Check the batteries and visible obstructions. Do not force the mechanism.",
+"Check the app specified in the manual and enable Bluetooth.",
+"Check batteries and component fittings. Clean the exterior with a soft cloth.",
+"Contact your supplier for specialized support. Automatic support requests are not available yet."
+],
+placeholder:"Type your question...",
+send:"Send",voice:"Listen",photo:"Photo",
+notice:"Independent demo. Predefined answers, no live AI. Always consult the official manual.",
+fallback:"Please select a category. Free-text AI assistance is not available in this demo.",
+photoMsg:"Photo selected. Automatic image analysis is not available yet.",
+locale:"en-GB"
+},
+es:{
+welcome:"Asistencia técnica 24H",
+intro:"Seleccione la cerradura y el tipo de ayuda.",
+model:"Modelo de cerradura",
+assistant:"Asistente técnico",
+hello:"¡Hola! ¿Cómo puedo ayudarle con su cerradura?",
+menu:["Instalación","Programación","Diagnóstico","Aplicación móvil","Mantenimiento","Contactar técnico"],
+answers:[
+"Confirme el modelo y las dimensiones de la puerta. Consulte el manual antes de perforar. Mantenga la puerta abierta durante las pruebas.",
+"Confirme la autorización de administrador y el estado de las pilas. Siga el manual oficial.",
+"Revise las pilas y los obstáculos visibles. No fuerce el mecanismo.",
+"Compruebe la aplicación indicada en el manual y active Bluetooth.",
+"Revise las pilas y las fijaciones. Limpie el exterior con un paño suave.",
+"Contacte con su proveedor. El envío automático de solicitudes aún no está disponible."
+],
+placeholder:"Escriba su pregunta...",
+send:"Enviar",voice:"Escuchar",photo:"Foto",
+notice:"Demostración independiente. Respuestas predefinidas, sin IA real. Consulte el manual oficial.",
+fallback:"Seleccione una categoría. La asistencia mediante IA aún no está disponible.",
+photoMsg:"Foto seleccionada. El análisis automático aún no está disponible.",
+locale:"es-ES"
+},
+fr:{
+welcome:"Assistance technique 24H",
+intro:"Sélectionnez votre serrure et le type d'assistance.",
+model:"Modèle de serrure",
+assistant:"Assistant technique",
+hello:"Bonjour ! Comment puis-je vous aider ?",
+menu:["Installation","Programmation","Diagnostic","Application mobile","Entretien","Contacter un technicien"],
+answers:[
+"Vérifiez le modèle et les dimensions de la porte. Consultez le manuel avant de percer. Gardez la porte ouverte pendant les essais.",
+"Vérifiez les droits administrateur et les piles. Suivez le manuel officiel.",
+"Vérifiez les piles et les obstacles visibles. Ne forcez pas le mécanisme.",
+"Vérifiez l'application indiquée dans le manuel et activez le Bluetooth.",
+"Vérifiez les piles et les fixations. Nettoyez avec un chiffon doux.",
+"Contactez votre fournisseur. L'envoi automatique des demandes n'est pas encore disponible."
+],
+placeholder:"Écrivez votre question...",
+send:"Envoyer",voice:"Écouter",photo:"Photo",
+notice:"Démonstration indépendante. Réponses prédéfinies, sans IA réelle. Consultez le manuel officiel.",
+fallback:"Sélectionnez une catégorie. L'assistance IA n'est pas encore disponible.",
+photoMsg:"Photo sélectionnée. L'analyse automatique n'est pas encore disponible.",
+locale:"fr-FR"
+},
+de:{
+welcome:"24H Technischer Support",
+intro:"Wählen Sie Ihr Schloss und die gewünschte Hilfe.",
+model:"Schlossmodell",
+assistant:"Technischer Assistent",
+hello:"Hallo! Wie kann ich Ihnen helfen?",
+menu:["Montage","Programmierung","Fehlerdiagnose","Mobile App","Wartung","Techniker kontaktieren"],
+answers:[
+"Prüfen Sie Modell und Türmaße. Lesen Sie die Anleitung vor dem Bohren. Lassen Sie die Tür beim Testen geöffnet.",
+"Prüfen Sie Administratorrechte und Batterien. Folgen Sie der offiziellen Anleitung.",
+"Prüfen Sie Batterien und sichtbare Hindernisse. Wenden Sie keine Gewalt an.",
+"Prüfen Sie die in der Anleitung genannte App und aktivieren Sie Bluetooth.",
+"Prüfen Sie Batterien und Befestigungen. Reinigen Sie die Oberfläche mit einem weichen Tuch.",
+"Kontaktieren Sie Ihren Lieferanten. Automatische Supportanfragen sind noch nicht verfügbar."
+],
+placeholder:"Ihre Frage...",
+send:"Senden",voice:"Anhören",photo:"Foto",
+notice:"Unabhängige Demo. Vorgegebene Antworten, keine echte KI. Beachten Sie die offizielle Anleitung.",
+fallback:"Wählen Sie eine Kategorie. KI-Unterstützung ist noch nicht verfügbar.",
+photoMsg:"Foto ausgewählt. Automatische Bildanalyse ist noch nicht verfügbar.",
+locale:"de-DE"
+}
+};
+
+const $=id=>document.getElementById(id);
+let language=navigator.language.slice(0,2);
+if(!data[language])language="en";
+let last="";
+let photoURL=null;
+
+function addMessage(text,user=false){
+const div=document.createElement("div");
+div.className=user?"message user":"message";
+div.textContent=text;
+$("chat").appendChild(div);
+$("chat").scrollTop=$("chat").scrollHeight;
+if(!user)last=text;
+}
+
+function resetChat(){
+$("chat").replaceChildren();
+addMessage(data[language].hello);
+$("photoPreview").hidden=true;
+$("photo").value="";
+if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}
+}
+
+function changeLanguage(){
+language=$("lang").value;
+document.documentElement.lang=language;
+const d=data[language];
+["welcome","intro","assistant","send","voice","notice"].forEach(id=>{
+$(id).textContent=d[id];
+});
+$("modelLabel").textContent=d.model;
+$("photoLabel").textContent=d.photo;
+$("question").placeholder=d.placeholder;
+$("menu").replaceChildren();
+const icons=["🔧","⚙️","⚠️","📱","🛠️","🎧"];
+d.menu.forEach((name,i)=>{
+const b=document.createElement("button");
+const icon=document.createElement("span");
+icon.className="symbol";
+icon.textContent=icons[i];
+b.append(icon,document.createTextNode(name));
+b.onclick=()=>{
+addMessage(name,true);
+addMessage($("model").value+" — "+d.answers[i]);
+};
+$("menu").appendChild(b);
+});
+resetChat();
+}
+
+function sendMessage(){
+const q=$("question").value.trim();
+if(!q)return;
+addMessage(q,true);
+$("question").value="";
+addMessage(data[language].fallback);
+}
+
+function speak(){
+if(!("speechSynthesis" in window))return;
+speechSynthesis.cancel();
+const speech=new SpeechSynthesisUtterance(last);
+speech.lang=data[language].locale;
+speechSynthesis.speak(speech);
+}
+
+function showPhoto(input){
+if(!input.files.length)return;
+if(photoURL)URL.revokeObjectURL(photoURL);
+photoURL=URL.createObjectURL(input.files[0]);
+$("photoPreview").src=photoURL;
+$("photoPreview").hidden=false;
+addMessage(data[language].photoMsg);
+}
+
+$("lang").value=language;
+changeLanguage();
+</script>
+</body>
+</html>
